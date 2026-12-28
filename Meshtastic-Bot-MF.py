@@ -213,16 +213,43 @@ def handle_new_direct_node(interface, node_id):
             "you can get them here: https://www.pacificon.org/events/meshtastic"
         )
         try:
-            interface.sendText(msg, destinationId=node_id, wantAck=True, wantResponse=True, channelIndex=0)
+            sent = interface.sendText(
+                msg,
+                destinationId=node_id,
+                wantAck=True,
+                wantResponse=False,
+                channelIndex=0,
+            )
+            packet_id = getattr(sent, "id", None)
+            logger.info(
+                f"Queued first welcome message to 0x{node_id:x}"
+                + (f" (packet ID {packet_id})" if packet_id is not None else "")
+            )
         except Exception as e:
             logger.error(f"Failed to send first welcome message to 0x{node_id:x}: {e}")
+
+        # Do not queue both text packets back-to-back. The radio may still be
+        # handling the NodeInfo/telemetry exchange and reliable delivery of
+        # the first welcome packet. Give it a separate transmit opportunity.
+        time.sleep(3.0)
 
         msg = (
             "The rest of the SF Bay area uses Medium Fast. If you would like to join our mesh "
             "after Pacificon, check us out at https://bayme.sh"
         )
         try:
-            interface.sendText(msg, destinationId=node_id, wantAck=True, wantResponse=True, channelIndex=0)
+            sent = interface.sendText(
+                msg,
+                destinationId=node_id,
+                wantAck=True,
+                wantResponse=False,
+                channelIndex=0,
+            )
+            packet_id = getattr(sent, "id", None)
+            logger.info(
+                f"Queued second welcome message to 0x{node_id:x}"
+                + (f" (packet ID {packet_id})" if packet_id is not None else "")
+            )
         except Exception as e:
             logger.error(f"Failed to send second welcome message to 0x{node_id:x}: {e}")
 
